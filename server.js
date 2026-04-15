@@ -4,7 +4,7 @@ const cors = require("cors");
 
 const app = express();
 
-// ✅ Enable CORS
+// Enable CORS
 app.use(cors());
 
 const PORT = process.env.PORT || 3000;
@@ -14,12 +14,12 @@ app.get("/", (req, res) => {
   res.send("server is running");
 });
 
-// 🔥 MAIN ENDPOINT
+//  MAIN ENDPOINT
 app.get("/api/classify", async (req, res) => {
   try {
     const { name } = req.query;
 
-    // ❌ Missing name
+    //  Missing name
     if (!name) {
       return res.status(400).json({
         status: "error",
@@ -27,7 +27,7 @@ app.get("/api/classify", async (req, res) => {
       });
     }
 
-    // ❌ Not a string
+    // Not a string
     if (typeof name !== "string") {
       return res.status(422).json({
         status: "error",
@@ -35,14 +35,14 @@ app.get("/api/classify", async (req, res) => {
       });
     }
 
-    // 🔗 Call Genderize API
+    //  Call Genderize API
     const response = await axios.get(
       `https://api.genderize.io?name=${name}`
     );
 
     const { gender, probability, count } = response.data;
 
-    // ❌ Edge case
+    //  Edge case
     if (!gender || count === 0) {
       return res.status(422).json({
         status: "error",
@@ -50,7 +50,7 @@ app.get("/api/classify", async (req, res) => {
       });
     }
 
-    // ✅ Process data
+    //  Process data
     const sample_size = count;
     const is_confident =
       probability >= 0.7 && sample_size >= 100;
