@@ -1,77 +1,83 @@
 const express = require("express");
-const cors = require("cors");
 const axios = require("axios");
+const cors = require("cors");
 
 const app = express();
-const PORT = 3000;
 
-app.use(cors({ origin: "*" }));
+// ✅ Enable CORS
+app.use(cors());
 
+const PORT = process.env.PORT || 3000;
+
+// Root route
 app.get("/", (req, res) => {
-  res.send("Server is running 🚀");
+  res.send("server is running");
 });
 
+// 🔥 MAIN ENDPOINT
 app.get("/api/classify", async (req, res) => {
   try {
     const { name } = req.query;
 
-    if (!name || name.trim() === "") {
+    // ❌ Missing name
+    if (!name) {
       return res.status(400).json({
         status: "error",
-        message: "Missing or empty name parameter",
+        message: "Name query parameter is required"
       });
     }
 
+    // ❌ Not a string
     if (typeof name !== "string") {
       return res.status(422).json({
         status: "error",
-        message: "name is not a string",
+        message: "Name must be a string"
       });
     }
 
-    const cleanName = name.trim().toLowerCase();
-
-    const response = await axios.get("https://api.genderize.io", {
-      params: { name: cleanName },
-    });
+    // 🔗 Call Genderize API
+    const response = await axios.get(
+      `https://api.genderize.io?name=${name}`
+    );
 
     const { gender, probability, count } = response.data;
 
-    if (gender === null || count === 0) {
-      return res.status(200).json({
+    // ❌ Edge case
+    if (!gender || count === 0) {
+      return res.status(422).json({
         status: "error",
-        message: "No prediction available for the provided name",
+        message: "No prediction available for the provided name"
       });
     }
 
-    const result = {
+    // ✅ Process data
+    const sample_size = count;
+    const is_confident =
+      probability >= 0.7 && sample_size >= 100;
+
+    const processed_at = new Date().toISOString();
+
+    return res.status(200).json({
       status: "success",
       data: {
-        name: cleanName,
+        name: name.toLowerCase(),
         gender,
         probability,
-        sample_size: count,
-        is_confident: probability >= 0.7 && count >= 100,
-        processed_at: new Date().toISOString(),
-      },
-    };
+        sample_size,
+        is_confident,
+        processed_at
+      }
+    });
 
-    res.json(result);
   } catch (error) {
-    if (error.response) {
-      return res.status(502).json({
-        status: "error",
-        message: "Upstream service failure",
-      });
-    }
-
-    res.status(500).json({
+    return res.status(500).json({
       status: "error",
-      message: "Internal server error",
+      message: "Failed to process request"
     });
   }
 });
 
+// Start server
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
